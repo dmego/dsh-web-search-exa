@@ -1,5 +1,5 @@
 ---
-description: "Local fork of the Exa-backed search provider for ctx.web: no DSH version constraint, so it keeps loading across dsh releases (verified on 0.2.2-rc.5), with multi-key rotation and cooldown across Exa teams."
+description: "Local fork of the Exa-backed search provider for ctx.web: no DSH version constraint, so it keeps loading across dsh releases (verified on 0.3.0-rc.1), with multi-key rotation and cooldown across Exa teams."
 kind: "package-reference"
 ---
 
@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 A standalone rebuild of [`@deepseek-ai/dsh-web-search-exa@0.2.2-rc.1`](https://github.com/deepseek-ai/deepseek-harness/tree/dsh-v0.2.2-rc.1/packages/web/web-search-exa)
 with its pinned DSH version range removed, so it keeps loading as dsh moves forward (currently verified
-on **dsh 0.2.2-rc.5**). It also adds **multi-key rotation across several Exa teams**, which upstream does
+on **dsh 0.3.0-rc.1**). It also adds **multi-key rotation across several Exa teams**, which upstream does
 not have. The package name is `@local/dsh-web-search-exa`, so it never shadows the official package.
 
 The `vendor:` commit is the upstream baseline verbatim; `adapt:` and `feat:` are the only local changes,
@@ -41,7 +41,7 @@ when one of those fields exists; with neither it has nothing to reject, so any d
 instead of blocking it the way upstream rc.1 got blocked.
 
 `package.json`'s `version` is therefore a record of the dsh release the bundle was last checked against —
-currently `0.2.2-rc.5` — not a compatibility floor or ceiling.
+currently `0.3.0-rc.1` — not a compatibility floor or ceiling.
 
 On each dsh upgrade: run `node test/multi-key.test.mjs` (pure stubs, no network), then one real
 `node test/live-check.mjs "exa pricing"`. If dsh changed the `ctx.web` provider surface, update
@@ -59,8 +59,10 @@ On each dsh upgrade: run `node test/multi-key.test.mjs` (pure stubs, no network)
 | 6 | **Cooldowns survive restarts** ⭐ | none | `$DSH_HOME/cache/exa-key-state.json`, indexed by the first 16 hex digits of each key's sha256 so no plaintext reaches disk; entries older than 7 days are dropped |
 | 7 | **Keys live in the environment** | docs suggest writing `apiKey` into the patch — i.e. into version control | `EXA_API_KEYS` / `EXA_API_KEY` (an explicit `config:` also works); this repository's `cordis.patch.yml` carries no key |
 | 8 | **`config` is optional** | a patch with no `config:` hands `apply()` an `undefined` and it throws | `apply(ctx, config)` does `config ?? {}`, so an empty config still registers |
-| 9 | **Verifiable** | tests need the monorepo's workspace dependencies, so they cannot run standalone | `test/` holds 10 stubbed cases (global `fetch` stubbed, temporary `DSH_HOME`) plus a `live-check.mjs` that calls the real API |
-| 10 | **Docs** | — | [ADAPTATION.md](ADAPTATION.md): rationale, key-selection semantics, verification |
+| 9 | **Verifiable** | tests need the monorepo's workspace dependencies, so they cannot run standalone | `test/` holds 12 stubbed cases (global `fetch` stubbed, temporary `DSH_HOME`) plus a `live-check.mjs` that calls the real API |
+| 10 | **Provider metadata** | no `title`, no `description` — the settings picker shows the bare id `exa` | `title: "Exa"` plus a bilingual `description` (English required by `LocalizedText`, Chinese for `zh`), rendered under the provider menu |
+| 11 | **Host-aligned errors** | upstream imports `WebError` from the DSH runtime | local `WebError` keeps the same `message` + `code` shape and now takes `name` from the concrete subclass, matching `HarnessError`, with no runtime import |
+| 12 | **Docs** | — | [ADAPTATION.md](ADAPTATION.md): rationale, key-selection semantics, verification |
 
 ## Install
 
@@ -116,7 +118,7 @@ traffic near zero. Top up and want unfreeze now: stop dsh → delete
 ## Verify
 
 ```sh
-node test/multi-key.test.mjs             # 10 stubbed cases, no network, no credits
+node test/multi-key.test.mjs             # 12 stubbed cases, no network, no credits
 node test/live-check.mjs "exa pricing"    # hits the real API, prints sha256 prefixes only
 ```
 

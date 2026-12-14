@@ -169,6 +169,26 @@ test("cooldowns survive a provider restart", async () => {
   assert.equal(calls.length, before + 1, "the probe throttle applies after restart too");
 });
 
+test("the provider advertises a title and a bilingual description", () => {
+  const p = provider(["meta-a"]);
+  assert.equal(p.id, "exa");
+  assert.equal(p.title, "Exa");
+  assert.equal(typeof p.description.en, "string");
+  assert.ok(p.description.en.length > 0, "LocalizedText requires a non-empty English entry");
+  assert.equal(typeof p.description.zh, "string");
+  assert.ok(p.description.zh.length > 0);
+});
+
+test("WebError subclasses keep their own name and code", async () => {
+  const p = provider(["err-a"]);
+  stubFetch(() => quotaResponse());
+  const error = await p.search(request("q")).catch((caught) => caught);
+  assert.equal(error.name, "ExaQuotaError", "name must come from the concrete subclass");
+  assert.equal(error.code, "WEB_PROVIDER_ERROR");
+  assert.ok(error instanceof Error);
+  assert.ok(!(error instanceof TypeError));
+});
+
 let failures = 0;
 for (const entry of tests) {
   try {

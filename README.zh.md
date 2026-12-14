@@ -1,5 +1,5 @@
 ---
-description: "ctx.web 的 Exa 搜索提供方本地分支：不声明 DSH 版本约束，随 dsh 升级继续加载（当前验证在 0.2.2-rc.5），并支持跨 Exa team 的多密钥轮换与冷却。"
+description: "ctx.web 的 Exa 搜索提供方本地分支：不声明 DSH 版本约束，随 dsh 升级继续加载（当前验证在 0.3.0-rc.1），并支持跨 Exa team 的多密钥轮换与冷却。"
 kind: "package-reference"
 ---
 
@@ -8,7 +8,7 @@ kind: "package-reference"
 [English](README.md) | 中文
 
 上游 [`@deepseek-ai/dsh-web-search-exa@0.2.2-rc.1`](https://github.com/deepseek-ai/deepseek-harness/tree/dsh-v0.2.2-rc.1/packages/web/web-search-exa)
-的独立重建：拿掉钉死的 DSH 版本范围，让它跟着 dsh 继续升级（当前在 **dsh 0.2.2-rc.5** 上验证），
+的独立重建：拿掉钉死的 DSH 版本范围，让它跟着 dsh 继续升级（当前在 **dsh 0.3.0-rc.1** 上验证），
 并补上上游没有的**跨 Exa team 多密钥轮换**。包名是 `@local/dsh-web-search-exa`，不会顶掉官方包。
 
 `vendor:` 提交是上游原样基线，`adapt:` / `feat:` 两次提交是本仓库的全部改动，`git diff` 可以逐行对照。
@@ -35,7 +35,7 @@ npm 上最高只发布到 rc.1，官方仓库在 rc.2 之后直接删掉了 `pac
 启动门禁（`dsh-app-boot` 的 `plugin-compatibility.ts`）只在存在这两类字段时才比较版本；两者都没有，
 它就没有可拒绝的条件，任何 dsh 运行时都会正常加载 —— 不会再像上游 rc.1 那样被新版本挡住。
 
-因此 `package.json` 的 `version` 只是「最后在哪个 dsh 版本上核对过」的记录（当前是 `0.2.2-rc.5`），
+因此 `package.json` 的 `version` 只是「最后在哪个 dsh 版本上核对过」的记录（当前是 `0.3.0-rc.1`），
 不是兼容下限或上限。
 
 每次 dsh 升级后的做法：先跑 `node test/multi-key.test.mjs`（纯桩、不联网），再跑一次真实的
@@ -54,8 +54,10 @@ npm 上最高只发布到 rc.1，官方仓库在 rc.2 之后直接删掉了 `pac
 | 6 | **冷却账本持久化** ⭐ | 无 | `$DSH_HOME/cache/exa-key-state.json`，按 key 的 sha256 前 16 位索引、明文不落盘，重启后冷却仍在，7 天陈旧条目自动丢弃 |
 | 7 | **密钥只走环境** | 文档建议在补丁里写 `apiKey`，等于把密钥写进版本控制 | 支持 `EXA_API_KEYS` / `EXA_API_KEY`（也接受 `config:`），本仓库的 `cordis.patch.yml` 不含任何密钥 |
 | 8 | **`config` 可缺省** | 补丁不写 `config:` 时 `apply()` 拿到 `undefined` 会崩 | `apply(ctx, config)` 内部 `config ?? {}`，空配置也能正常注册 |
-| 9 | **可验证** | 测试依赖 monorepo 的 workspace 依赖，单独跑不起来 | `test/` 下 10 条桩测试（stub `fetch` + 临时 `DSH_HOME`）＋ 直连真实 Exa 的 `live-check.mjs` |
-| 10 | **文档** | — | [ADAPTATION.md](ADAPTATION.md) 记录改造理由、多密钥语义与验证方法 |
+| 9 | **可验证** | 测试依赖 monorepo 的 workspace 依赖，单独跑不起来 | `test/` 下 12 条桩测试（stub `fetch` + 临时 `DSH_HOME`）＋ 直连真实 Exa 的 `live-check.mjs` |
+| 10 | **provider 元信息** | 没有 `title`、没有 `description`，设置页下拉只显示裸 id `exa` | `title: "Exa"` ＋ 中英双语 `description`（`LocalizedText` 要求英文条目，中文供 `zh` 界面用），显示在 provider 菜单下方 |
+| 11 | **错误语义与宿主对齐** | 上游直接从 DSH 运行时 import `WebError` | 本地 `WebError` 保持同样的 `message` + `code` 形状，`name` 改为取自具体子类，与 `HarnessError` 一致，且不引入任何运行时 import |
+| 12 | **文档** | — | [ADAPTATION.md](ADAPTATION.md) 记录改造理由、多密钥语义与验证方法 |
 
 ## 安装
 
@@ -107,7 +109,7 @@ Developer 是预付费（充值后立即恢复）。所以冷却只能是**带�
 ## 验证
 
 ```sh
-node test/multi-key.test.mjs          # 10 条桩测试，不联网、不花钱
+node test/multi-key.test.mjs          # 12 条桩测试，不联网、不花钱
 node test/live-check.mjs "exa pricing"  # 直连真实 Exa，只打印 key 的 sha256 前缀
 ```
 

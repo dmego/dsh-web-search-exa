@@ -3,7 +3,7 @@
 英文版见 [README.md](README.md)；本文件只讲**这个仓库相对上游**改了什么、为什么改。
 
 本仓库是 `@deepseek-ai/dsh-web-search-exa@0.2.2-rc.1`（tag `dsh-v0.2.2-rc.1`）的
-独立重建：去掉钉死的 DSH 版本范围，让它在 dsh 后续版本中继续可用（当前验证在 **0.2.2-rc.5**），
+独立重建：去掉钉死的 DSH 版本范围，让它在 dsh 后续版本中继续可用（当前验证在 **0.3.0-rc.1**），
 并额外支持多把 Exa 密钥。
 `vendor:` 提交是上游原样基线，`adapt:` / `feat:` 两次提交是本仓库的改动，
 `git diff` 可以逐行看到差异。
@@ -30,7 +30,7 @@ npm 上该包最高只发布到 `0.2.2-rc.1`，官方仓库在 `0.2.2-rc.2` 之�
 
 ### 1. `package.json`
 
-- `version` → `0.2.2-rc.5`（只表示**最后核对过的 dsh 版本**，不是兼容范围），包名改为私有名
+- `version` → `0.3.0-rc.1`（只表示**最后核对过的 dsh 版本**，不是兼容范围），包名改为私有名
   `@local/dsh-web-search-exa`；
 - **删除**钉死 rc.1 的 `peerDependencies`（这正是门禁判定不兼容的依据），也不声明
   `engines.dsh`，让门禁无版本约束可拒绝 —— 判定逻辑见 `dsh-app-boot` 的
@@ -56,7 +56,9 @@ Error [ERR_MODULE_NOT_FOUND]: Cannot find package '@deepseek-ai/dsh-launch-envir
 
 因此把 3 条 import 换成本地等价实现：
 
-- `WebError` → 带 `code` 字段的 `Error` 子类；
+- `WebError` → 带 `code` 字段的 `Error` 子类；`name` 取自具体子类（`new.target.name`），
+  与宿主 `HarnessError`（`dsh-error`）的语义一致，但**不 import** 它 —— 从插件真实路径
+  解析不到 `@deepseek-ai/dsh-error`（`ERR_MODULE_NOT_FOUND`），引进来就会让 bundle 加载失败；
 - `launchEnvironmentOf()` → 读 `process.env`，并加 `environmentReaderOf(ctx)`：
   优先取 `ctx.get("launchEnvironment")` 快照（`~/.dsh/.env` 与工作区 `.env` 都会进这个
   快照），再退回 `process.env`；
@@ -64,6 +66,16 @@ Error [ERR_MODULE_NOT_FOUND]: Cannot find package '@deepseek-ai/dsh-launch-envir
 
 `mapExaResult()` / `available()` / 请求构造等搜索逻辑逐字未改。`apply()` 另外对
 `config` 缺省（`undefined`）做了防御，补丁里完全不写 `config:` 也能启动。
+
+### 3b. provider 元信息（本地新增）
+
+`WebSearchProvider` 在 dsh 0.3.0 里新增了可选的 `description?: LocalizedText`（`title?` 早就存在）。
+上游两个都没写，设置页的 provider 下拉就只显示裸 id `exa`。现在补上：
+
+- `title = "Exa"` → 下拉里的显示名；
+- `description = { en, zh }` → 显示在菜单下方的一句话。`LocalizedText` 定义是
+  `string | { en: string; [locale: string]: string }`，**英文条目必需**，缺翻译时界面
+  什么都不显示。
 
 ### 4. 多密钥轮换（本地新增，官方 rc.1 没有）
 

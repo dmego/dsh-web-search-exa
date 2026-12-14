@@ -1,5 +1,5 @@
 // Local adaptation of @deepseek-ai/dsh-web-search-exa@0.2.2-rc.1 with no DSH version
-// constraint (last verified on dsh 0.2.2-rc.5). See ADAPTATION.md.
+// constraint (last verified on dsh 0.3.0-rc.1). See ADAPTATION.md.
 // A workspace `link:` bundle is imported from its real path, where the loader's
 // bare @deepseek-ai/* specifier rewriting does not apply. These self-contained
 // equivalents replace the DSH runtime imports so the module can load.
@@ -16,10 +16,13 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 
+// Mirrors @deepseek-ai/dsh-error's HarnessError shape (message + stable `code`,
+// `name` taken from the subclass) without importing it: a `link:` bundle is
+// loaded from its real path, where @deepseek-ai/* is not resolvable.
 class WebError extends Error {
 	constructor(message, code, options) {
 		super(message, options);
-		this.name = "WebError";
+		this.name = new.target.name;
 		this.code = code;
 	}
 }
@@ -265,6 +268,16 @@ async function readExaError(response) {
 */
 var ExaSearchProvider = class {
 	id = "exa";
+	/** Display name shown by the settings page's provider menu. */
+	title = "Exa";
+	/**
+	* Picker one-liner. `LocalizedText` requires an English entry; the Chinese
+	* translation is used when the UI runs in `zh`. Omitted translations show nothing.
+	*/
+	description = {
+		en: "Exa neural/keyword web search. Multiple API keys are rotated across Exa teams, and a key that runs out of credits is parked with a growing cooldown.",
+		zh: "Exa 神经/关键词网页搜索。多把 API 密钥在不同 Exa team 间轮换，额度耗尽的密钥会进入递增冷却。"
+	};
 	constructor(options) {
 		const readEnvironment = typeof options.environment === "function" ? options.environment : (name) => launchEnvironmentOf().get(name)?.value;
 		this.options = {
